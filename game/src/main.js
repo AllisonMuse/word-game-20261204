@@ -1,4 +1,4 @@
-// Vowel Thief — boot.
+// Vowel Thief v2 — boot.
 // Builds the engine and the interface, wires the engine's events to the UI,
 // and stages a screenshot scene when the page opens with ?shot=start|play|end
 // (with ?seed= for a repeatable frame). Otherwise the title screen shows.

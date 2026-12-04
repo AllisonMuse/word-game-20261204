@@ -10,20 +10,30 @@ Entry for [Build a Word Game People Want to Play](https://make.fun/c/u-janzen-ma
 
 A thief stole every vowel. Each word is shown with its consonants only — read the clue, work out the word, and type its missing vowels **in order**, left to right, before the clock runs out.
 
-- **Right vowel:** the slot turns gold and you score.
-- **Wrong vowel:** you lose a heart. Three hearts gone and the run is over.
-- **Scoring:** each word is worth 50 + 10 per letter, plus 5 per second left on the clock, multiplied by your streak (up to ×2).
-- **Stuck?** A hint reveals the next vowel for 25 points. Skip moves on but resets your streak.
+- **Right vowel:** the slot flips gold and you score.
+- **Wrong vowel:** you lose a heart. Hearts gone and the run is over.
+- **Scoring:** each word is worth 50 + 10 per letter, plus 5 per second left on the clock, multiplied by your combo (up to ×3 — keep solving without a mistake to grow it).
+- **Stuck?** A hint reveals the next vowel for 25 points. Skip moves on but resets your combo.
+
+## v2 — deeper than v1
+
+- **160 words across 16 themes** (v1 had 80 across 8), every one validated: 4–9 letters, at least 2 vowels, unique.
+- **A crew of four thieves** with short backstories, each with a bonus: Pip (free hint every level), Mona (+5s per word), Gus (+1 heart), Vera (+25% score). Unlock them by clearing campaign levels and spending gold.
+- **Gold:** every solved word pays 10 gold, stars pay 25 each, achievements pay 100, Boss Heists pay 100. Gold is saved and shown in the top bar.
+- **Boss Heist levels (4, 8, 12):** longer words, only 18 seconds, but every word pays 1.5×.
+- **Combo meter:** the streak multiplier now grows past ×2 to ×3, with a gold bonus every 5-word combo milestone. Every 5th word in a row without a mistake also plays a little sparkle jingle.
+- **Achievements:** First Heist, Hot Streak (10 in a row), Clean Hands (a level with no hints and no mistakes), Daily Grind (finish the Daily 3 times).
+- **Polish:** tiles flip when a vowel lands, confetti bursts on level clears, richer WebAudio jingles (solved, combo, boss, achievement, unlock), and a crew panel, gold chip and achievements list on the title screen.
 
 ## Modes
 
-- **Campaign** — 8 themed levels (Animals, Food & Drink, Science, Places, Music, Sport, Nature, Everyday), 5 words each, 25 seconds a word. Finish a level to unlock the next theme; stars for a clean level.
-- **Endless** — words from all themes, 3 hearts, the clock gets faster every 5 words.
+- **Campaign** — 12 themed levels (Animals, Food & Drink, Science, Places, Music, Sport, Nature, Everyday, Space, Ocean, Body, School), 5 words each, 25 seconds a word (18 on Boss Heists). Finish a level to unlock the next theme; stars for a clean level; clear level 12 for the finale.
+- **Endless** — words from all 16 themes, 3 hearts, the clock gets faster every 5 words.
 - **Daily** — 10 words, the same set for everyone on the same day (seeded by the date).
 
 ## Controls
 
-Type **A E I O U** on your keyboard (or tap the vowel keys), **⌫** to undo a vowel, **H** for a hint, **Enter** to start. Mouse works for every button.
+Type **A E I O U** on your keyboard (or tap the vowel keys), **⌫** to undo a vowel, **H** for a hint, **Enter** to start. Mouse works for every button. Click a crew card on the title screen to pick or unlock a thief.
 
 ## Play it
 
@@ -37,12 +47,12 @@ Or with Node, from the repository root, serve `game/` with any static host. Scre
 
 ## Files
 
-- `game/index.html` — the page shell: title, play, level-complete and game-over screens
-- `game/style.css` — the night-heist look
-- `game/src/words.js` — 80 words with clues, across 8 themes, plus the seeded shuffle
-- `game/src/engine.js` — the game state machine: modes, timer, scoring, hearts, streaks
-- `game/src/ui.js` — rendering, keyboard and on-screen keys, feedback
+- `game/index.html` — the page shell: title (with crew panel and achievements), play, level-complete and game-over screens
+- `game/style.css` — the night-heist look: tile flips, confetti, crew cards, combo meter, boss badge
+- `game/src/words.js` — 160 words with clues, across 16 themes, plus the seeded shuffle and boss-word picker
+- `game/src/engine.js` — the game state machine: modes, timer, scoring, hearts, streaks, crew, gold, achievements, boss levels, combo
+- `game/src/ui.js` — rendering, keyboard and on-screen keys, feedback, confetti, toasts
 - `game/src/shots.js` — the deterministic screenshot scenes (`?shot=start|play|end`)
-- `game/src/sound.js` — WebAudio blips (no audio files)
+- `game/src/sound.js` — WebAudio jingles (no audio files)
 - `game/src/main.js` — boot
 - `main.ts` — the hand-in program; `vendor/makefun-game.ts` — the make.fun dossier library, unchanged from the kit

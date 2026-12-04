@@ -1,6 +1,7 @@
-// Vowel Thief — tiny sounds, made with WebAudio so the game needs no audio files.
+// Vowel Thief v2 — tiny sounds, made with WebAudio so the game needs no audio files.
 // A short blip for a right vowel, a low buzz for a wrong one, a little run of
-// notes when a word is solved, and a fanfare for a finished level.
+// notes when a word is solved, and fanfares for a finished level, a boss
+// heist, a combo milestone and a new achievement.
 
 const MUTE_KEY = 'vowel-thief.muted-v1';
 
@@ -57,9 +58,9 @@ export class SoundBox {
   }
 
   /** A few blips in a row, each `step` seconds after the last. */
-  run(notes, step = 0.09) {
+  run(notes, step = 0.09, type = 'triangle') {
     notes.forEach((freq, i) => {
-      window.setTimeout(() => this.blip(freq, 0.12, 'triangle', 0.12), i * step * 1000);
+      window.setTimeout(() => this.blip(freq, 0.12, type, 0.12), i * step * 1000);
     });
   }
 
@@ -69,4 +70,12 @@ export class SoundBox {
   solved() { this.run([523, 659, 784]); }
   levelDone() { this.run([523, 659, 784, 1047], 0.11); }
   gameOver() { this.run([392, 330, 262], 0.14); }
+  /** A rising two-note sparkle when the combo meter hits a milestone. */
+  combo() { this.run([784, 1047], 0.07, 'sine'); }
+  /** A bright chime when a new achievement is earned. */
+  achievement() { this.run([1047, 1319, 1568], 0.1, 'sine'); }
+  /** A deeper, punchier fanfare for clearing a Boss Heist level. */
+  boss() { this.run([392, 523, 659, 784, 1047, 1319], 0.09, 'square'); }
+  /** A coin-like ping when a crew member is unlocked. */
+  unlock() { this.run([1319, 1568], 0.08, 'sine'); }
 }

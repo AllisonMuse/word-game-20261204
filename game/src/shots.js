@@ -1,8 +1,9 @@
-// Vowel Thief — the screenshot scenes behind ?shot=start|play|end.
+// Vowel Thief v2 — the screenshot scenes behind ?shot=start|play|end.
 // Each scene plays the real game forward from a fresh start with a fixed
 // seed, steered by a simple autopilot that types the right vowels, so the
 // frame is what a short game really looks like and the same seed always
 // gives the same frame. The clock is frozen afterwards so the shot is stable.
+// Effects are silenced (quietFx) so confetti and toasts never blur a shot.
 
 /** Type every vowel of the current word, in order, with no mistakes. */
 function solveCurrentWord(game) {
@@ -15,6 +16,7 @@ function solveCurrentWord(game) {
  * return the screen to show. The game is left paused so the frame is still.
  */
 export function stageShot(name, game) {
+  game.quietFx = true;
   game.paused = false;
   if (name !== 'play' && name !== 'end') {
     game.quitToTitle();

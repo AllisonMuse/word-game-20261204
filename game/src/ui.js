@@ -1,17 +1,21 @@
-// Vowel Thief — the interface.
+// Vowel Thief v2 — the interface.
 // Renders every screen from the engine's state, takes the player's input
 // (physical keyboard and the on-screen vowel keys), and plays the sounds.
 // It owns the clock: a 250 ms interval calls game.tick while a round runs.
+// It also renders the crew picker, the gold chip, the achievements list,
+// the combo meter, the boss badge, confetti bursts and achievement toasts.
 
 import { VOWELS } from './words.js';
 
 const $ = (id) => document.getElementById(id);
+const CONFETTI_COLORS = ['#f5c542', '#58c98a', '#e4574c', '#f4ead2', '#7fb2ff'];
 
 export class GameUI {
   constructor(game, sound) {
     this.game = game;
     this.sound = sound;
     this.clock = null;
+    this.toastTimer = null;
     this.bindButtons();
     this.bindKeyboard();
     this.startClock();
@@ -123,10 +127,28 @@ export class GameUI {
       this.shakeTiles();
       this.sound.wrong();
     }
-    if (event.kind === 'solved') this.sound.solved();
-    if (event.kind === 'levelDone') this.sound.levelDone();
-    if (event.kind === 'gameOver') this.sound.gameOver();
+    if (event.kind === 'solved') {
+      this.sound.solved();
+      if (event.comboHit) this.sound.combo();
+    }
+    if (event.kind === 'levelDone') {
+      this.sound.levelDone();
+      if (event.state.isBoss) this.sound.boss();
+      this.confettiBurst();
+    }
+    if (event.kind === 'gameOver') {
+      this.sound.gameOver();
+      if (event.state.campaignWon) this.confettiBurst();
+    }
     if (event.kind === 'timeout') this.shakeTiles();
+    if (event.kind === 'achievement') {
+      this.sound.achievement();
+      this.showToast(`🏆 ${event.achievement.name} — +${event.achievement.gold} gold!`);
+    }
+    if (event.kind === 'crew') {
+      if (event.unlocked) this.sound.unlock();
+      this.showToast(event.unlocked ? '🎩 New crew member unlocked!' : 'Crew picked.');
+    }
     this.render(event.state);
   }
 
@@ -138,12 +160,40 @@ export class GameUI {
     window.setTimeout(() => tiles.classList.remove('shake'), 450);
   }
 
+  /** A burst of falling gold, green and red paper on a level clear. */
+  confettiBurst() {
+    if (this.game.quietFx) return;
+    const layer = $('confetti');
+    for (let i = 0; i < 42; i += 1) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti-piece';
+      piece.style.left = `${Math.random() * 100}vw`;
+      piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+      piece.style.animationDelay = `${Math.random() * 0.35}s`;
+      layer.appendChild(piece);
+      window.setTimeout(() => piece.remove(), 2200);
+    }
+  }
+
+  showToast(text) {
+    if (this.game.quietFx) return;
+    const toast = $('toast');
+    toast.textContent = text;
+    toast.classList.add('show');
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      toast.classList.remove('show');
+      this.game.clearNewAchievement();
+    }, 2600);
+  }
+
   // ---- rendering ----
 
   render(state) {
     document.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
     const screen = $(`screen-${state.screen === 'levelDone' ? 'level' : state.screen === 'gameOver' ? 'over' : state.screen}`);
     if (screen) screen.classList.add('active');
+    $('gold-amount').textContent = state.gold;
     if (state.screen === 'title') this.renderTitle(state);
     if (state.screen === 'playing') this.renderPlay(state);
     if (state.screen === 'levelDone') this.renderLevel(state);
@@ -156,30 +206,67 @@ export class GameUI {
     $('title-best').textContent =
       `${line('campaign', 'Campaign best')} · ${line('endless', 'Endless best')} · ${line('daily', 'Daily best')}`;
     $('btn-sound').textContent = this.sound.muted ? '🔇 Sound off' : '🔊 Sound on';
+    const cards = $('crew-cards');
+    cards.innerHTML = '';
+    state.crew.forEach((member) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'crew-card' + (member.active ? ' active' : '') + (member.owned ? '' : ' locked');
+      const stateText = member.owned
+        ? (member.active ? '✓ In the crew — active' : 'Owned — tap to pick')
+        : member.canUnlock
+          ? `Unlock for 🪙 ${member.cost}`
+          : `🔒 Clear level ${member.needLevel} · 🪙 ${member.cost} gold`;
+      card.innerHTML =
+        `<div class="crew-icon">${member.icon}</div>` +
+        `<div class="crew-name">${member.name}</div>` +
+        `<p class="crew-story">${member.story}</p>` +
+        `<div class="crew-bonus">${member.bonus}</div>` +
+        `<div class="crew-state">${stateText}</div>`;
+      card.addEventListener('click', () => {
+        if (member.owned) {
+          if (this.game.selectCrew(member.id)) this.sound.click();
+        } else if (this.game.unlockCrew(member.id)) {
+          this.sound.unlock();
+        } else {
+          this.showToast(`🔒 Clear level ${member.needLevel} and earn ${member.cost} gold first.`);
+        }
+      });
+      cards.appendChild(card);
+    });
+    const list = $('achievements-list');
+    list.innerHTML = '';
+    state.achievements.forEach((a) => {
+      const item = document.createElement('li');
+      item.className = a.earned ? 'earned' : '';
+      item.textContent = `${a.earned ? '🏆' : '🔲'} ${a.name} — ${a.desc} (+100 gold)`;
+      list.appendChild(item);
+    });
   }
 
   renderPlay(state) {
     $('hud-score').textContent = state.score;
     $('hud-streak').textContent = state.streak > 1 ? `🔥 ${state.streak} streak` : '—';
-    $('hud-hearts').textContent = '♥'.repeat(state.hearts) + '♡'.repeat(Math.max(0, 3 - state.hearts));
+    $('hud-hearts').textContent = '♥'.repeat(state.hearts) + '♡'.repeat(Math.max(0, state.maxHearts - state.hearts));
     const progress = state.mode === 'campaign'
       ? `Level ${state.levelIndex + 1} · ${state.levelName} · word ${state.wordIndex + 1} of ${state.wordsTotal}`
       : state.mode === 'daily'
         ? `Daily · word ${state.wordIndex + 1} of ${state.wordsTotal}`
         : `Endless · ${state.wordsSolved} solved`;
     $('hud-progress').textContent = progress;
+    $('boss-badge').hidden = !state.isBoss;
     const pct = Math.max(0, Math.min(100, (state.timeLeft / state.timePerWord) * 100));
     $('timer-fill').style.width = `${pct}%`;
     $('timer-fill').classList.toggle('low', state.timeLeft <= 5);
     $('timer-text').textContent = `${Math.ceil(state.timeLeft)}s`;
+    $('combo-label').textContent = `Combo ×${state.combo.multiplier.toFixed(1)}`;
+    $('combo-fill').style.width = `${state.combo.pct}%`;
     $('theme-label').textContent = state.word ? state.word.theme : '';
     $('clue-text').textContent = state.word ? `“${state.word.hint}”` : '';
     this.renderTiles(state);
     $('feedback').textContent = state.lastFeedback ? state.lastFeedback.text : 'Type the missing vowels, left to right.';
     $('feedback').className = state.lastFeedback ? `feedback ${state.lastFeedback.kind}` : 'feedback';
-    // A hint costs 25 points (or whatever the player has, down to zero),
-    // so the button is always available while a word is in progress.
-    $('btn-hint').textContent = `💡 Hint (−25)`;
+    $('btn-hint').textContent = state.freeHints > 0 ? '💡 Free hint (Pip)' : '💡 Hint (−25)';
   }
 
   renderTiles(state) {
@@ -208,23 +295,33 @@ export class GameUI {
 
   renderLevel(state) {
     $('level-stars').textContent = '★'.repeat(state.stars) + '☆'.repeat(3 - state.stars);
+    const bossLine = state.isBoss ? '<p>👑 Boss Heist cleared — +100 gold!</p>' : '';
     $('level-stats').innerHTML =
       `<p>Level ${state.levelIndex + 1} · ${state.levelName} — complete!</p>` +
-      `<p>Level score: <b>${state.levelScore}</b> · total score: <b>${state.score}</b></p>` +
-      `<p>Words solved: <b>${state.levelWordsSolved} of ${state.wordsTotal}</b> · best streak: <b>${state.bestStreak}</b></p>`;
+      `<p>Level score: <b>${state.levelScore}</b> · total score: <b>${state.score}</b> · gold: <b>🪙 ${state.gold}</b></p>` +
+      `<p>Words solved: <b>${state.levelWordsSolved} of ${state.wordsTotal}</b> · best streak: <b>${state.bestStreak}</b></p>` +
+      bossLine;
+    if (state.newAchievement) {
+      this.showToast(`🏆 ${state.newAchievement.name} — +${state.newAchievement.gold} gold!`);
+    }
   }
 
   renderOver(state) {
     const daily = state.mode === 'daily';
-    $('over-title').textContent = daily && state.wordsSolved === state.wordsTotal
-      ? '🎉 Daily complete!'
-      : state.mode === 'endless'
-        ? '🏁 Run over!'
-        : '💔 Out of hearts!';
+    $('over-title').textContent = state.campaignWon
+      ? '🏆 Campaign complete!'
+      : daily && state.wordsSolved === state.wordsTotal
+        ? '🎉 Daily complete!'
+        : state.mode === 'endless'
+          ? '🏁 Run over!'
+          : '💔 Out of hearts!';
     $('over-stats').innerHTML =
       `<p>Final score: <b>${state.score}</b> ${state.score >= (state.bests[state.mode] ?? 0) && state.score > 0 ? '— a new best!' : ''}</p>` +
       `<p>Words solved: <b>${state.wordsSolved}</b> · best streak: <b>${state.bestStreak}</b> · mistakes: <b>${state.mistakes}</b></p>` +
-      `<p>Mode: <b>${state.mode}</b></p>`;
+      `<p>Gold banked: <b>🪙 ${state.gold}</b> · mode: <b>${state.mode}</b></p>`;
     $('btn-retry').textContent = daily ? 'Play Daily again' : 'Play again';
+    if (state.newAchievement) {
+      this.showToast(`🏆 ${state.newAchievement.name} — +${state.newAchievement.gold} gold!`);
+    }
   }
 }

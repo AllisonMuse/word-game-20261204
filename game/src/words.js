@@ -1,7 +1,8 @@
-// Vowel Thief — the words.
-// Every word is a common English word, 4-9 letters, with at least two vowels.
-// Each word carries a short clue so the player can work out the word from its
-// consonant skeleton. Themes are the campaign levels.
+// Vowel Thief v2 — the words.
+// 160 common English words, 16 themes × 10, each with a short clue so the
+// player can work out the word from its consonant skeleton. Every word is
+// 4–9 letters, A–Z only, has at least two vowels, and appears exactly once.
+// The first 12 themes are the campaign levels; all 16 feed Endless and Daily.
 
 export const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
@@ -182,6 +183,134 @@ export const THEMES = [
       { w: 'PILLOW', hint: 'A soft rest for your head' },
     ],
   },
+  {
+    id: 'space',
+    name: 'Space',
+    words: [
+      { w: 'ROCKET', hint: 'It blasts off to the stars' },
+      { w: 'COMET', hint: 'Icy traveller with a bright tail' },
+      { w: 'GALAXY', hint: 'A huge swirl of stars' },
+      { w: 'ORBIT', hint: 'The path a moon takes' },
+      { w: 'NEBULA', hint: 'A glowing cloud where stars are born' },
+      { w: 'METEOR', hint: 'A shooting star burning up' },
+      { w: 'COSMOS', hint: 'The whole universe' },
+      { w: 'LUNAR', hint: 'To do with the moon' },
+      { w: 'SATURN', hint: 'Ringed planet, sixth from the sun' },
+      { w: 'ASTEROID', hint: 'Rocky wanderer between Mars and Jupiter' },
+    ],
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean',
+    words: [
+      { w: 'CORAL', hint: 'Tiny builders of reefs' },
+      { w: 'ANCHOR', hint: 'It holds a ship in place' },
+      { w: 'SAILOR', hint: 'One who works on a ship' },
+      { w: 'TIDAL', hint: 'To do with the tides' },
+      { w: 'PEARL', hint: 'A gem grown inside a shell' },
+      { w: 'LAGOON', hint: 'A shallow pool by the sea' },
+      { w: 'SEAGULL', hint: 'Noisy bird of the shore' },
+      { w: 'WHALE', hint: 'The largest animal in the sea' },
+      { w: 'TURTLE', hint: 'Slow swimmer with a shell' },
+      { w: 'PELICAN', hint: 'Bird with a big beak pouch' },
+    ],
+  },
+  {
+    id: 'body',
+    name: 'Body',
+    words: [
+      { w: 'ELBOW', hint: 'The bend in your arm' },
+      { w: 'SHOULDER', hint: 'It carries your arm' },
+      { w: 'FINGER', hint: 'You have ten of these' },
+      { w: 'HEART', hint: 'It beats in your chest' },
+      { w: 'MUSCLE', hint: 'It pulls to move you' },
+      { w: 'ANKLE', hint: 'Where foot meets leg' },
+      { w: 'BRAIN', hint: 'The thinker in your head' },
+      { w: 'THROAT', hint: 'Food and air pass here' },
+      { w: 'STOMACH', hint: 'It digests your lunch' },
+      { w: 'SKELETON', hint: 'The frame inside you' },
+    ],
+  },
+  {
+    id: 'school',
+    name: 'School',
+    words: [
+      { w: 'PENCIL', hint: 'It writes in grey lines' },
+      { w: 'RULER', hint: 'It measures and draws straight' },
+      { w: 'TEACHER', hint: 'They teach the class' },
+      { w: 'LESSON', hint: 'A class you learn from' },
+      { w: 'ERASER', hint: 'It rubs pencil away' },
+      { w: 'NOTEBOOK', hint: 'Pages for your notes' },
+      { w: 'STUDENT', hint: 'One who learns' },
+      { w: 'PRINCIPAL', hint: 'The head of the school' },
+      { w: 'GYMNASIUM', hint: 'Hall for sport and games' },
+      { w: 'HOMEWORK', hint: 'Schoolwork done at home' },
+    ],
+  },
+  {
+    id: 'jobs',
+    name: 'Jobs',
+    words: [
+      { w: 'DOCTOR', hint: 'They make sick people well' },
+      { w: 'BAKER', hint: 'They bake your bread' },
+      { w: 'PILOT', hint: 'They fly the plane' },
+      { w: 'FARMER', hint: 'They grow your food' },
+      { w: 'ARTIST', hint: 'They paint and draw' },
+      { w: 'SINGER', hint: 'Their voice is their job' },
+      { w: 'LAWYER', hint: 'They argue in court' },
+      { w: 'PLUMBER', hint: 'They fix leaks and pipes' },
+      { w: 'ACTOR', hint: 'They play a part on stage' },
+      { w: 'NURSE', hint: 'They care for the sick' },
+    ],
+  },
+  {
+    id: 'weather',
+    name: 'Weather',
+    words: [
+      { w: 'CLOUD', hint: 'A white puff in the sky' },
+      { w: 'SNOWFLAKE', hint: 'A tiny crystal of ice' },
+      { w: 'BREEZE', hint: 'A gentle wind' },
+      { w: 'HURRICANE', hint: 'A giant spinning storm' },
+      { w: 'DROUGHT', hint: 'A long time without rain' },
+      { w: 'HUMID', hint: 'Damp, sticky air' },
+      { w: 'SLEET', hint: 'Rain mixed with ice' },
+      { w: 'SEASON', hint: 'Spring, summer, autumn, winter' },
+      { w: 'SUNSHINE', hint: 'Bright light from the sun' },
+      { w: 'TORNADO', hint: 'A twisting funnel of wind' },
+    ],
+  },
+  {
+    id: 'transport',
+    name: 'Transport',
+    words: [
+      { w: 'BICYCLE', hint: 'Two wheels and pedals' },
+      { w: 'TRAIN', hint: 'It runs on rails' },
+      { w: 'SUBWAY', hint: 'An underground train' },
+      { w: 'SAILBOAT', hint: 'A boat with sails' },
+      { w: 'SCOOTER', hint: 'Two wheels, stand and ride' },
+      { w: 'CARRIAGE', hint: 'A train car for passengers' },
+      { w: 'VEHICLE', hint: 'Anything that carries you' },
+      { w: 'JETSKI', hint: 'A small sea scooter' },
+      { w: 'CRUISE', hint: 'A holiday voyage by ship' },
+      { w: 'PARACHUTE', hint: 'It slows your fall from the sky' },
+    ],
+  },
+  {
+    id: 'garden',
+    name: 'Garden',
+    words: [
+      { w: 'FLOWER', hint: 'It blooms in spring' },
+      { w: 'GARDEN', hint: 'Where plants grow' },
+      { w: 'TULIP', hint: 'A spring bulb flower' },
+      { w: 'DAISY', hint: 'A white-petalled flower' },
+      { w: 'CARROT', hint: 'An orange root vegetable' },
+      { w: 'TOMATO', hint: 'Red fruit for salads' },
+      { w: 'POTATO', hint: 'It grows underground' },
+      { w: 'SPROUT', hint: 'A young plant just poking up' },
+      { w: 'SEEDLING', hint: 'A baby plant' },
+      { w: 'WATERING', hint: 'Giving plants a drink' },
+    ],
+  },
 ];
 
 /** Every word in every theme, flattened, each tagged with its theme. */
@@ -200,6 +329,21 @@ export function allWords() {
 export function levelWords(themeIndex, count, rand) {
   const theme = THEMES[themeIndex % THEMES.length];
   const picked = shuffle(theme.words, rand).slice(0, count);
+  return picked.map((entry) => ({ ...entry, theme: theme.name, themeId: theme.id }));
+}
+
+/**
+ * Words for a Boss Heist level: the theme's longest words first (7+ letters),
+ * shuffled, topped up with the next-longest words when a theme has fewer
+ * than `count` long words.
+ */
+export function bossLevelWords(themeIndex, count, rand) {
+  const theme = THEMES[themeIndex % THEMES.length];
+  const long = theme.words.filter((entry) => entry.w.length >= 7);
+  const rest = theme.words
+    .filter((entry) => entry.w.length < 7)
+    .sort((a, b) => b.w.length - a.w.length);
+  const picked = shuffle(long, rand).concat(shuffle(rest, rand)).slice(0, count);
   return picked.map((entry) => ({ ...entry, theme: theme.name, themeId: theme.id }));
 }
 

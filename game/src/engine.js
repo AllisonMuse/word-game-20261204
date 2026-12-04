@@ -1,20 +1,115 @@
-// Vowel Thief — the game engine.
+// Vowel Thief v2 — the game engine.
 // DOM-free: it keeps the whole game state and calls `onEvent` after every
 // change, so the UI (or a test) can render from `game.state`.
 // A word is solved by typing its missing vowels, left to right, into the
 // skeleton's blank slots. A wrong vowel costs a heart; a right one scores.
+//
+// v2 adds: a crew of four thieves with unlockable bonuses, gold earned in
+// play, achievements, Boss Heist levels (4, 8, 12), a combo meter whose
+// multiplier grows past ×2, and a 12-level campaign that ends in a finale.
 
-import { VOWELS, dailySeed, dailyWords, endlessWords, levelWords, mulberry32, vowelSlots } from './words.js';
+import { VOWELS, bossLevelWords, dailySeed, dailyWords, endlessWords, levelWords, mulberry32, vowelSlots } from './words.js';
 
 export const WORDS_PER_LEVEL = 5;
+export const CAMPAIGN_LEVELS = 12;
+export const BOSS_LEVEL_INDICES = [3, 7, 11];
 export const CAMPAIGN_SECONDS_PER_WORD = 25;
+export const BOSS_SECONDS_PER_WORD = 18;
 export const ENDLESS_START_SECONDS = 20;
 export const ENDLESS_MIN_SECONDS = 10;
 export const DAILY_SECONDS_PER_WORD = 25;
 export const HINT_COST = 25;
 export const MAX_HEARTS = 3;
+export const GOLD_PER_WORD = 10;
+export const GOLD_PER_STAR = 25;
+export const GOLD_BOSS_CLEAR = 100;
+export const GOLD_ACHIEVEMENT = 100;
+export const GOLD_COMBO_MILESTONE = 25;
+export const COMBO_MILESTONE_EVERY = 5;
+export const MAX_MULTIPLIER = 3;
 
 const BEST_KEY = 'vowel-thief.best-v1';
+const SAVE_KEY = 'vowel-thief.save-v2';
+
+/** The crew: four thieves, each with a story and a small bonus. */
+export const CREW = [
+  {
+    id: 'pip',
+    name: 'Pip the Pickpocket',
+    icon: '🎩',
+    story: 'Small hands, quick fingers — he lifted his first vowel at six.',
+    bonus: 'One free hint every level',
+    cost: 0,
+    needLevel: 0,
+  },
+  {
+    id: 'mona',
+    name: 'Mona the Mastermind',
+    icon: '🧠',
+    story: 'She plans every heist to the second. Nothing rattles her.',
+    bonus: '+5 seconds on every word',
+    cost: 250,
+    needLevel: 3,
+  },
+  {
+    id: 'gus',
+    name: 'Gus the Muscle',
+    icon: '💪',
+    story: 'He carries the loot, the ladder, and the whole crew if needed.',
+    bonus: '+1 heart on every run',
+    cost: 600,
+    needLevel: 6,
+  },
+  {
+    id: 'vera',
+    name: 'Vera the Vault-Cracker',
+    icon: '💎',
+    story: 'Safes open for her like doors. She never leaves a vowel behind.',
+    bonus: '+25% score on every word',
+    cost: 1200,
+    needLevel: 9,
+  },
+];
+
+/** Achievements: each one pays 100 gold the first time it is earned. */
+export const ACHIEVEMENTS = [
+  { id: 'firstHeist', name: 'First Heist', desc: 'Clear your first level' },
+  { id: 'hotStreak', name: 'Hot Streak', desc: 'Reach a 10-word streak' },
+  { id: 'cleanHands', name: 'Clean Hands', desc: 'Clear a level with no hints and no mistakes' },
+  { id: 'dailyGrind', name: 'Daily Grind', desc: 'Finish the Daily 3 times' },
+];
+
+function defaultSave() {
+  return {
+    gold: 0,
+    ownedCrew: ['pip'],
+    activeCrew: 'pip',
+    highestLevel: 0,
+    achievements: {},
+    dailyCompletions: 0,
+  };
+}
+
+/** Read the saved progress (safe where localStorage does not exist). */
+export function loadSave() {
+  try {
+    if (typeof localStorage === 'undefined') return defaultSave();
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null');
+    if (!raw || typeof raw !== 'object') return defaultSave();
+    return { ...defaultSave(), ...raw, achievements: { ...defaultSave().achievements, ...(raw.achievements ?? {}) } };
+  } catch {
+    return defaultSave();
+  }
+}
+
+function persistSave(save) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // Progress is a nicety, not the game.
+  }
+}
 
 /** Read the saved best scores (safe where localStorage does not exist). */
 export function loadBests() {
@@ -39,6 +134,7 @@ export class VowelThiefGame {
   constructor(onEvent = () => {}) {
     this.onEvent = onEvent;
     this.bests = loadBests();
+    this.save = loadSave();
     this.reset();
   }
 
@@ -63,9 +159,15 @@ export class VowelThiefGame {
     this.hintsUsed = 0;
     this.lastFeedback = null; // { kind: 'correct'|'wrong'|'timeout'|'hint'|'skip', text }
     this.paused = false;
+    this.quietFx = false; // screenshots: no confetti or fanfare bursts
     this.rand = Math.random;
     this.levelWordsSolved = 0;
     this.levelMistakes = 0;
+    this.levelHintsUsed = 0;
+    this.freeHints = 0;
+    this.comboMilestones = new Set();
+    this.newAchievement = null;
+    this.campaignWon = false;
   }
 
   /** Snapshot the UI renders from. */
@@ -83,6 +185,7 @@ export class VowelThiefGame {
       slots: this.slots,
       filled: this.filled.map((f) => ({ ...f })),
       hearts: this.hearts,
+      maxHearts: this.maxHearts(),
       score: this.score,
       levelScore: this.levelScore,
       streak: this.streak,
@@ -96,11 +199,105 @@ export class VowelThiefGame {
       bests: this.bests,
       levelWordsSolved: this.levelWordsSolved,
       stars: this.stars(),
+      isBoss: this.isBossLevel(),
+      isBossLevel: this.isBossLevel(),
+      freeHints: this.freeHints,
+      gold: this.save.gold,
+      combo: {
+        multiplier: this.multiplier(),
+        pct: Math.min(100, (this.streak / 20) * 100),
+      },
+      crew: CREW.map((member) => ({
+        ...member,
+        owned: this.save.ownedCrew.includes(member.id),
+        active: this.save.activeCrew === member.id,
+        canUnlock: this.canUnlockCrew(member.id),
+      })),
+      activeCrew: this.activeCrew(),
+      achievements: ACHIEVEMENTS.map((a) => ({ ...a, earned: Boolean(this.save.achievements[a.id]) })),
+      newAchievement: this.newAchievement,
+      highestLevel: this.save.highestLevel,
+      dailyCompletions: this.save.dailyCompletions,
+      campaignWon: this.campaignWon,
     };
   }
 
   emit(kind, detail = {}) {
     this.onEvent({ kind, ...detail, state: this.state });
+  }
+
+  // ---- crew, gold, achievements ----
+
+  activeCrew() {
+    return CREW.find((member) => member.id === this.save.activeCrew) ?? CREW[0];
+  }
+
+  maxHearts() {
+    return MAX_HEARTS + (this.save.activeCrew === 'gus' ? 1 : 0);
+  }
+
+  timeBonusSeconds() {
+    return this.save.activeCrew === 'mona' ? 5 : 0;
+  }
+
+  /** The score multiplier right now: streak × up to 3, plus Vera's +25%. */
+  multiplier() {
+    const streakPart = Math.min(MAX_MULTIPLIER, 1 + this.streak * 0.1);
+    return streakPart + (this.save.activeCrew === 'vera' ? 0.25 : 0);
+  }
+
+  isBossLevel() {
+    return this.mode === 'campaign' && BOSS_LEVEL_INDICES.includes(this.levelIndex);
+  }
+
+  canUnlockCrew(id) {
+    const member = CREW.find((m) => m.id === id);
+    if (!member) return false;
+    if (this.save.ownedCrew.includes(id)) return false;
+    return this.save.highestLevel >= member.needLevel && this.save.gold >= member.cost;
+  }
+
+  /** Buy a crew member with gold (progress gate + gold cost). */
+  unlockCrew(id) {
+    if (!this.canUnlockCrew(id)) return false;
+    const member = CREW.find((m) => m.id === id);
+    this.save.gold -= member.cost;
+    this.save.ownedCrew = [...this.save.ownedCrew, id];
+    persistSave(this.save);
+    this.emit('crew', { unlocked: id });
+    return true;
+  }
+
+  /** Pick the active crew member for the next run. */
+  selectCrew(id) {
+    if (!this.save.ownedCrew.includes(id)) return false;
+    this.save.activeCrew = id;
+    persistSave(this.save);
+    this.emit('crew', { selected: id });
+    return true;
+  }
+
+  earnGold(amount) {
+    if (amount <= 0) return;
+    this.save.gold += amount;
+    persistSave(this.save);
+  }
+
+  /** Award an achievement once: 100 gold and a toast for the UI. */
+  awardAchievement(id) {
+    if (this.save.achievements[id]) return false;
+    const found = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!found) return false;
+    this.save.achievements[id] = true;
+    this.earnGold(GOLD_ACHIEVEMENT);
+    this.newAchievement = { ...found, gold: GOLD_ACHIEVEMENT };
+    persistSave(this.save);
+    this.emit('achievement', { achievement: this.newAchievement });
+    return true;
+  }
+
+  clearNewAchievement() {
+    this.newAchievement = null;
   }
 
   // ---- starting a mode ----
@@ -118,7 +315,9 @@ export class VowelThiefGame {
     this.mode = 'endless';
     this.rand = seed === undefined ? Math.random : mulberry32(seed);
     this.words = endlessWords(this.rand);
-    this.timePerWord = ENDLESS_START_SECONDS;
+    this.timePerWord = ENDLESS_START_SECONDS + this.timeBonusSeconds();
+    this.hearts = this.maxHearts();
+    this.freeHints = this.save.activeCrew === 'pip' ? 1 : 0;
     this.beginWord(0);
     this.screen = 'playing';
     this.emit('start');
@@ -129,7 +328,9 @@ export class VowelThiefGame {
     this.mode = 'daily';
     this.rand = mulberry32(dailySeed(date));
     this.words = dailyWords(date);
-    this.timePerWord = DAILY_SECONDS_PER_WORD;
+    this.timePerWord = DAILY_SECONDS_PER_WORD + this.timeBonusSeconds();
+    this.hearts = this.maxHearts();
+    this.freeHints = this.save.activeCrew === 'pip' ? 1 : 0;
     this.beginWord(0);
     this.screen = 'playing';
     this.emit('start');
@@ -137,12 +338,17 @@ export class VowelThiefGame {
 
   beginLevel(levelIndex) {
     this.levelIndex = levelIndex;
-    this.words = levelWords(levelIndex, WORDS_PER_LEVEL, this.rand);
-    this.timePerWord = CAMPAIGN_SECONDS_PER_WORD;
+    const boss = this.isBossLevel();
+    this.words = boss
+      ? bossLevelWords(levelIndex, WORDS_PER_LEVEL, this.rand)
+      : levelWords(levelIndex, WORDS_PER_LEVEL, this.rand);
+    this.timePerWord = (boss ? BOSS_SECONDS_PER_WORD : CAMPAIGN_SECONDS_PER_WORD) + this.timeBonusSeconds();
     this.levelScore = 0;
     this.levelWordsSolved = 0;
     this.levelMistakes = 0;
-    this.hearts = MAX_HEARTS;
+    this.levelHintsUsed = 0;
+    this.freeHints = this.save.activeCrew === 'pip' ? 1 : 0;
+    this.hearts = this.maxHearts();
     this.beginWord(0);
     this.screen = 'playing';
   }
@@ -182,6 +388,7 @@ export class VowelThiefGame {
     this.mistakes += 1;
     this.levelMistakes += 1;
     this.streak = 0;
+    this.comboMilestones.clear();
     this.lastFeedback = { kind: 'wrong', text: `No “${v}” there — a heart lost.` };
     this.emit('vowel', { correct: false, letter: v });
     if (this.hearts <= 0) this.endRun(false);
@@ -199,17 +406,25 @@ export class VowelThiefGame {
     return true;
   }
 
-  /** Reveal the next vowel for HINT_COST points. */
+  /** Reveal the next vowel: free once per level with Pip, else HINT_COST points. */
   useHint() {
     if (this.screen !== 'playing' || this.paused) return false;
     const slot = this.nextSlot();
     if (slot === -1) return false;
+    const free = this.freeHints > 0;
+    if (free) {
+      this.freeHints -= 1;
+    } else {
+      this.score = Math.max(0, this.score - HINT_COST);
+      this.levelScore = Math.max(0, this.levelScore - HINT_COST);
+    }
     this.filled.push({ letter: this.word.w[this.slots[slot]], byHint: true });
-    this.score = Math.max(0, this.score - HINT_COST);
-    this.levelScore = Math.max(0, this.levelScore - HINT_COST);
     this.hintsUsed += 1;
-    this.lastFeedback = { kind: 'hint', text: `Hint revealed — ${HINT_COST} points.` };
-    this.emit('hint');
+    this.levelHintsUsed += 1;
+    this.lastFeedback = free
+      ? { kind: 'hint', text: 'Free hint — Pip’s treat!' }
+      : { kind: 'hint', text: `Hint revealed — ${HINT_COST} points.` };
+    this.emit('hint', { free });
     if (this.nextSlot() === -1) this.solveWord();
     return true;
   }
@@ -218,6 +433,7 @@ export class VowelThiefGame {
   skipWord() {
     if (this.screen !== 'playing' || this.paused) return false;
     this.streak = 0;
+    this.comboMilestones.clear();
     this.lastFeedback = { kind: 'skip', text: `Skipped — the word was “${this.word.w}”.` };
     this.emit('skip');
     this.advanceWord();
@@ -233,6 +449,7 @@ export class VowelThiefGame {
       this.mistakes += 1;
       this.levelMistakes += 1;
       this.streak = 0;
+      this.comboMilestones.clear();
       this.lastFeedback = { kind: 'timeout', text: `Time! The word was “${this.word.w}”.` };
       this.emit('timeout');
       if (this.hearts <= 0) {
@@ -250,19 +467,28 @@ export class VowelThiefGame {
   solveWord() {
     const base = 50 + 10 * this.word.w.length;
     const timeBonus = Math.round(this.timeLeft) * 5;
-    const multiplier = Math.min(2, 1 + this.streak * 0.1);
-    const gained = Math.round((base + timeBonus) * multiplier);
+    const bossBonus = this.isBossLevel() ? 1.5 : 1;
+    const multiplier = this.multiplier();
+    const gained = Math.round((base + timeBonus) * multiplier * bossBonus);
     this.score += gained;
     this.levelScore += gained;
     this.streak += 1;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
     this.wordsSolved += 1;
     this.levelWordsSolved += 1;
+    this.earnGold(GOLD_PER_WORD);
     this.lastFeedback = {
       kind: 'solved',
       text: `“${this.word.w}” — +${gained} points!`,
     };
-    this.emit('solved', { gained });
+    if (this.streak >= 10) this.awardAchievement('hotStreak');
+    let comboHit = false;
+    if (this.streak > 0 && this.streak % COMBO_MILESTONE_EVERY === 0 && !this.comboMilestones.has(this.streak)) {
+      this.comboMilestones.add(this.streak);
+      this.earnGold(GOLD_COMBO_MILESTONE);
+      comboHit = true;
+    }
+    this.emit('solved', { gained, comboHit });
     this.advanceWord();
   }
 
@@ -293,23 +519,43 @@ export class VowelThiefGame {
   }
 
   finishLevel() {
+    const starCount = this.starsForFinish();
+    this.earnGold(starCount * GOLD_PER_STAR);
+    if (this.isBossLevel()) this.earnGold(GOLD_BOSS_CLEAR);
+    if (this.mode === 'campaign') {
+      this.save.highestLevel = Math.max(this.save.highestLevel, this.levelIndex + 1);
+      persistSave(this.save);
+    }
+    this.awardAchievement('firstHeist');
+    if (this.levelMistakes === 0 && this.levelHintsUsed === 0) this.awardAchievement('cleanHands');
     if (this.mode === 'daily') {
+      this.endRun(true);
+      return;
+    }
+    if (this.mode === 'campaign' && this.levelIndex >= CAMPAIGN_LEVELS - 1) {
+      this.campaignWon = true;
       this.endRun(true);
       return;
     }
     this.screen = 'levelDone';
     this.recordBest();
-    this.emit('levelDone');
+    this.emit('levelDone', { stars: starCount });
   }
 
   nextLevel() {
     if (this.screen !== 'levelDone') return false;
+    if (this.levelIndex + 1 >= CAMPAIGN_LEVELS) return false;
     this.beginLevel(this.levelIndex + 1);
     this.emit('start');
     return true;
   }
 
   endRun(won) {
+    if (this.mode === 'daily' && won) {
+      this.save.dailyCompletions += 1;
+      persistSave(this.save);
+      if (this.save.dailyCompletions >= 3) this.awardAchievement('dailyGrind');
+    }
     this.screen = 'gameOver';
     this.recordBest();
     this.emit('gameOver', { won });
@@ -317,14 +563,20 @@ export class VowelThiefGame {
 
   quitToTitle() {
     const bests = this.bests;
+    const save = this.save;
     this.reset();
     this.bests = bests;
+    this.save = save;
     this.emit('title');
   }
 
   /** Stars for the finished level: 3 for a clean level, 2 for most words, else 1. */
   stars() {
     if (this.screen !== 'levelDone') return 0;
+    return this.starsForFinish();
+  }
+
+  starsForFinish() {
     if (this.levelMistakes === 0 && this.levelWordsSolved === WORDS_PER_LEVEL) return 3;
     if (this.levelWordsSolved >= WORDS_PER_LEVEL - 1) return 2;
     return 1;

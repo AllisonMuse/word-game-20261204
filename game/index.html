@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vowel Thief — steal the vowels back</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <span class="logo">🕵️ VOWEL THIEF</span>
+    <span class="top-actions">
+      <button id="btn-sound" class="mini-btn" type="button">🔊 Sound on</button>
+      <button id="btn-help" class="mini-btn" type="button">❓ How to play</button>
+    </span>
+  </header>
+
+  <!-- Title screen: the cover shot. Rules and controls are on it. -->
+  <section id="screen-title" class="screen active">
+    <div class="hero">
+      <p class="kicker">A WORD GAME WITH A TWIST</p>
+      <h1>VOWEL<br>THIEF</h1>
+      <p class="tagline">The thief stole every vowel. Steal them back —<br>one word at a time, before the clock runs out.</p>
+      <div class="mode-buttons">
+        <button class="mode-btn" data-mode="campaign" type="button">📖 Campaign<br><small>8 themed levels · 5 words each</small></button>
+        <button class="mode-btn" data-mode="endless" type="button">♾️ Endless<br><small>3 hearts · faster every 5 words</small></button>
+        <button class="mode-btn" data-mode="daily" type="button">📅 Daily<br><small>10 words · same for everyone today</small></button>
+      </div>
+      <p id="title-best" class="best-line"></p>
+    </div>
+    <div id="howto" class="howto">
+      <h2>How to play</h2>
+      <ul>
+        <li><b>The twist:</b> every word is shown with its consonants only — the vowels are gone. Read the clue, work out the word, and type its missing vowels <b>in order</b>, left to right.</li>
+        <li><b>Right vowel:</b> the slot turns gold and you score. <b>Wrong vowel:</b> you lose a heart. Three hearts gone and the run is over.</li>
+        <li><b>Scoring:</b> each word is worth 50 + 10 per letter, plus 5 per second left on the clock, multiplied by your streak (up to ×2).</li>
+        <li><b>Stuck?</b> 💡 Hint reveals the next vowel for 25 points. Skip moves on but resets your streak.</li>
+        <li><b>Controls:</b> type A E I O U on your keyboard (or tap the vowel keys), ⌫ to undo a vowel, H for a hint. Enter starts the game.</li>
+      </ul>
+      <p class="howto-note">Campaign: finish a level to unlock the next theme. Endless: survive as long as you can. Daily: one fresh set of 10 words every day.</p>
+    </div>
+  </section>
+
+  <!-- Play screen: a round in progress. -->
+  <section id="screen-playing" class="screen">
+    <div class="hud">
+      <div class="hud-item">Score <b id="hud-score">0</b></div>
+      <div class="hud-item" id="hud-streak">—</div>
+      <div class="hud-item hearts" id="hud-hearts">♥♥♥</div>
+    </div>
+    <p id="hud-progress" class="progress-line"></p>
+    <div class="timer"><div id="timer-fill" class="timer-fill"></div><span id="timer-text">25s</span></div>
+    <div class="clue-box">
+      <span id="theme-label" class="theme-label"></span>
+      <p id="clue-text" class="clue-text"></p>
+    </div>
+    <div id="tiles" class="tiles" aria-label="Word skeleton"></div>
+    <p id="feedback" class="feedback">Type the missing vowels, left to right.</p>
+    <div class="vowel-keys">
+      <button id="key-A" class="vowel-key" type="button">A</button>
+      <button id="key-E" class="vowel-key" type="button">E</button>
+      <button id="key-I" class="vowel-key" type="button">I</button>
+      <button id="key-O" class="vowel-key" type="button">O</button>
+      <button id="key-U" class="vowel-key" type="button">U</button>
+      <button id="key-back" class="vowel-key util" type="button">⌫</button>
+    </div>
+    <div class="play-actions">
+      <button id="btn-hint" class="action-btn" type="button">💡 Hint (−25)</button>
+      <button id="btn-skip" class="action-btn" type="button">⏭️ Skip word</button>
+      <button id="btn-quit" class="action-btn" type="button">🏠 Menu</button>
+    </div>
+  </section>
+
+  <!-- Level complete screen. -->
+  <section id="screen-level" class="screen">
+    <div class="card">
+      <h2>Level complete! 🎉</h2>
+      <p id="level-stars" class="stars">★★★</p>
+      <div id="level-stats" class="stats"></div>
+      <div class="card-actions">
+        <button id="btn-next-level" class="primary-btn" type="button">Next level →</button>
+        <button id="btn-level-menu" class="action-btn" type="button">🏠 Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game over / run complete screen. -->
+  <section id="screen-over" class="screen">
+    <div class="card">
+      <h2 id="over-title">Run over!</h2>
+      <div id="over-stats" class="stats"></div>
+      <div class="card-actions">
+        <button id="btn-retry" class="primary-btn" type="button">Play again</button>
+        <button id="btn-over-menu" class="action-btn" type="button">🏠 Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-/* Vowel Thief v2 — the look: a night heist. Deep navy, gold loot, cream paper. */
+/* Vowel Thief v3 — the look: a night heist. Deep navy, gold loot, cream paper. */
 :root {
   --navy: #0d1526;
   --navy-2: #16233d;
@@ -74,13 +74,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---- title / hero ---- */
-.hero { text-align: center; padding: 18px 0 8px; }
+.hero { text-align: center; padding: 10px 0 4px; }
 .kicker { color: var(--gold); letter-spacing: 4px; font-size: 12px; margin: 0 0 6px; font-weight: 700; }
 .hero h1 {
-  margin: 0; font-size: 64px; line-height: 0.95; letter-spacing: 3px;
+  margin: 0; font-size: 52px; line-height: 0.95; letter-spacing: 3px;
   color: var(--gold); text-shadow: 0 4px 0 #7a5c0e, 0 8px 24px rgba(0, 0, 0, 0.6);
 }
-.tagline { color: var(--cream); font-size: 16px; line-height: 1.5; margin: 14px 0 18px; }
+.tagline { color: var(--cream); font-size: 16px; line-height: 1.5; margin: 10px 0 14px; }
 .mode-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .mode-btn {
   background: var(--panel); color: var(--ink);
@@ -89,19 +89,43 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .mode-btn small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .mode-btn:hover { border-color: var(--gold); transform: translateY(-2px); }
-.best-line { color: var(--muted); font-size: 13px; margin: 14px 0 4px; }
+.best-line { color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+
+/* ---- tools ---- */
+.tools-panel {
+  background: var(--navy-2); border: 1px solid #2a3d63; border-radius: var(--radius);
+  padding: 12px 16px; margin-top: 14px; text-align: left;
+}
+.tools-panel h2 { margin: 0 0 6px; color: var(--gold); font-size: 19px; }
+.tools-note { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.tool-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tool-card {
+  background: var(--panel); border: 2px solid #31456e; border-radius: 10px;
+  padding: 8px 10px; text-align: left; color: var(--ink); font-size: 14px;
+}
+.tool-card:hover { border-color: var(--gold); }
+.tool-card.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.3); }
+.tool-card .tool-icon { font-size: 26px; }
+.tool-card .tool-name { font-weight: 800; margin: 4px 0 2px; }
+.tool-card .tool-desc { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0 0 6px; }
+.tool-card .tool-effect { font-size: 13px; color: var(--gold); font-weight: 700; }
+.tool-card .tool-state { font-size: 12px; color: var(--cream); margin-top: 4px; }
+.tool-chip {
+  text-align: center; color: var(--gold); font-size: 13px; font-weight: 700;
+  margin: 0 0 8px; min-height: 18px;
+}
 
 /* ---- crew ---- */
 .crew-panel, .achievements-panel {
   background: var(--navy-2); border: 1px solid #2a3d63; border-radius: var(--radius);
-  padding: 14px 18px; margin-top: 16px; text-align: left;
+  padding: 12px 16px; margin-top: 14px; text-align: left;
 }
 .crew-panel h2, .achievements-panel h2 { margin: 0 0 6px; color: var(--gold); font-size: 19px; }
-.crew-note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-.crew-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.crew-note { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.crew-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .crew-card {
   background: var(--panel); border: 2px solid #31456e; border-radius: 10px;
-  padding: 10px 12px; text-align: left; color: var(--ink); font-size: 14px;
+  padding: 8px 10px; text-align: left; color: var(--ink); font-size: 14px;
 }
 .crew-card:hover { border-color: var(--gold); }
 .crew-card.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.3); }
@@ -232,5 +256,6 @@ button:disabled { opacity: 0.45; cursor: default; }
   .tile { width: 40px; height: 50px; font-size: 24px; }
   .vowel-key { width: 52px; height: 52px; font-size: 24px; }
   .mode-btn { min-width: 130px; font-size: 15px; }
+  .crew-cards, .tool-cards { grid-template-columns: repeat(2, 1fr); }
   .crew-cards { grid-template-columns: 1fr; }
 }

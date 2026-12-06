@@ -1,7 +1,7 @@
-// Vowel Thief v2 — tiny sounds, made with WebAudio so the game needs no audio files.
+// Vowel Thief v3 — tiny sounds, made with WebAudio so the game needs no audio files.
 // A short blip for a right vowel, a low buzz for a wrong one, a little run of
 // notes when a word is solved, and fanfares for a finished level, a boss
-// heist, a combo milestone and a new achievement.
+// heist, a combo milestone, a perfect word and a new achievement.
 
 const MUTE_KEY = 'vowel-thief.muted-v1';
 
@@ -74,6 +74,8 @@ export class SoundBox {
   combo() { this.run([784, 1047], 0.07, 'sine'); }
   /** A bright chime when a new achievement is earned. */
   achievement() { this.run([1047, 1319, 1568], 0.1, 'sine'); }
+  /** A two-note sparkle for a Perfect Word (no wrong vowel, no hint). */
+  perfect() { this.run([1047, 1568], 0.06, 'sine'); }
   /** A deeper, punchier fanfare for clearing a Boss Heist level. */
   boss() { this.run([392, 523, 659, 784, 1047, 1319], 0.09, 'square'); }
   /** A coin-like ping when a crew member is unlocked. */

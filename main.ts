@@ -1,4 +1,4 @@
-// Vowel Thief v2 — the hand-in program (Node 22+, standard library only).
+// Vowel Thief v3 — the hand-in program (Node 22+, standard library only).
 // It gathers the playable game and its screenshots into the output folder
 // ($MAKEFUN_OUTPUT_DIR, or /output in the grader) and writes dossier.json
 // there with the vendored make.fun dossier library.

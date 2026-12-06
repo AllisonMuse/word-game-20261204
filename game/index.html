@@ -26,11 +26,18 @@
       <h1>VOWEL<br>THIEF</h1>
       <p class="tagline">The thief stole every vowel. Steal them back —<br>one word at a time, before the clock runs out.</p>
       <div class="mode-buttons">
-        <button class="mode-btn" data-mode="campaign" type="button">📖 Campaign<br><small>12 themed levels · 5 words each</small></button>
+        <button class="mode-btn" data-mode="campaign" type="button">📖 Campaign<br><small>16 themed levels · 5 words each</small></button>
         <button class="mode-btn" data-mode="endless" type="button">♾️ Endless<br><small>3 hearts · faster every 5 words</small></button>
         <button class="mode-btn" data-mode="daily" type="button">📅 Daily<br><small>10 words · same for everyone today</small></button>
       </div>
       <p id="title-best" class="best-line"></p>
+      <p id="title-streak" class="best-line"></p>
+    </div>
+
+    <div id="tools-panel" class="tools-panel">
+      <h2>Heist tools</h2>
+      <p class="tools-note">Pack one tool for the job — a small, honest edge. Pick it before the run; it stays with you until you change it.</p>
+      <div id="tool-cards" class="tool-cards"></div>
     </div>
 
     <div id="crew-panel" class="crew-panel">
@@ -51,11 +58,13 @@
         <li><b>Right vowel:</b> the slot flips gold and you score. <b>Wrong vowel:</b> you lose a heart. Hearts gone and the run is over.</li>
         <li><b>Scoring:</b> each word is worth 50 + 10 per letter, plus 5 per second left on the clock, multiplied by your combo (up to ×3 — keep solving without a mistake to grow it).</li>
         <li><b>Stuck?</b> 💡 Hint reveals the next vowel for 25 points. Skip moves on but resets your combo.</li>
-        <li><b>Boss Heists:</b> levels 4, 8 and 12 are boss jobs — longer words, only 18 seconds, but every word pays 1.5× and clearing one pays 100 gold.</li>
-        <li><b>Gold:</b> every solved word pays 10 gold, stars pay 25 each, achievements pay 100. Spend gold to unlock crew members.</li>
+        <li><b>Boss Heists:</b> levels 4, 8, 12 and 16 are boss jobs — longer words, only 18 seconds, but every word pays 1.5× and clearing one pays 100 gold.</li>
+        <li><b>Heist tools:</b> pack one before a run — 🔓 Lockpick opens the first vowel of every word, 🚗 Getaway Car adds 8 seconds a word, 💨 Smoke Bomb gives one skip a level that keeps your combo, ✨ Golden Touch pays +5 gold per word.</li>
+        <li><b>Perfect Word:</b> solve a word with no wrong vowel and no hint and it pays +5 gold on top.</li>
+        <li><b>Gold:</b> every solved word pays 10 gold, stars pay 25 each, achievements pay 100. Spend gold to unlock crew members — Nadia the Night Owl (level 12) slows the clock by 20%.</li>
         <li><b>Controls:</b> type A E I O U on your keyboard (or tap the vowel keys), ⌫ to undo a vowel, H for a hint. Enter starts the game.</li>
       </ul>
-      <p class="howto-note">Campaign: 12 levels through 12 themes, then the finale. Endless: survive as long as you can — all 16 themes. Daily: one fresh set of 10 words every day.</p>
+      <p class="howto-note">Campaign: 16 levels through 16 themes, then the finale. Endless: survive as long as you can — all 24 themes. Daily: one fresh set of 10 words every day, and a streak for coming back.</p>
     </div>
   </section>
 
@@ -67,6 +76,7 @@
       <div class="hud-item hearts" id="hud-hearts">♥♥♥</div>
     </div>
     <p id="hud-progress" class="progress-line"></p>
+    <p id="tool-chip" class="tool-chip"></p>
     <p id="boss-badge" class="boss-badge" hidden>👑 BOSS HEIST — long words, 18s, 1.5× pay</p>
     <div class="timer"><div id="timer-fill" class="timer-fill"></div><span id="timer-text">25s</span></div>
     <div class="combo-row">

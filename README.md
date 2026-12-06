@@ -15,6 +15,16 @@ A thief stole every vowel. Each word is shown with its consonants only — read 
 - **Scoring:** each word is worth 50 + 10 per letter, plus 5 per second left on the clock, multiplied by your combo (up to ×3 — keep solving without a mistake to grow it).
 - **Stuck?** A hint reveals the next vowel for 25 points. Skip moves on but resets your combo.
 
+## v3 — deeper than v2
+
+- **240 words across 24 themes** (v2 had 160 across 16), every one validated: 4–9 letters, at least 2 vowels, unique. New themes: Clothes, Home, Travel, Tech, Art, Holidays, Farm, Feelings.
+- **Heist tools:** pack one tool before a run — 🔓 Lockpick (first vowel of every word revealed free), 🚗 Getaway Car (+8 seconds a word), 💨 Smoke Bomb (one skip per level that keeps your combo), ✨ Golden Touch (+5 gold per solved word).
+- **Perfect Word bonus:** solve a word with no wrong vowel and no hint and it pays +5 gold on top, with a sparkle jingle.
+- **A fifth thief:** Nadia the Night Owl (clear level 12 + 2000 gold) — the clock ticks 20% slower.
+- **Boss Buster achievement** for clearing a Boss Heist, and a **daily streak** that grows when you play the Daily on consecutive days.
+- **Campaign grows to 16 levels** with Boss Heists on levels 4, 8, 12 and 16, ending in a finale after level 16.
+- **A fourth screenshot** shows a Boss Heist in progress.
+
 ## v2 — deeper than v1
 
 - **160 words across 16 themes** (v1 had 80 across 8), every one validated: 4–9 letters, at least 2 vowels, unique.
@@ -27,9 +37,9 @@ A thief stole every vowel. Each word is shown with its consonants only — read 
 
 ## Modes
 
-- **Campaign** — 12 themed levels (Animals, Food & Drink, Science, Places, Music, Sport, Nature, Everyday, Space, Ocean, Body, School), 5 words each, 25 seconds a word (18 on Boss Heists). Finish a level to unlock the next theme; stars for a clean level; clear level 12 for the finale.
-- **Endless** — words from all 16 themes, 3 hearts, the clock gets faster every 5 words.
-- **Daily** — 10 words, the same set for everyone on the same day (seeded by the date).
+- **Campaign** — 16 themed levels (Animals, Food & Drink, Science, Places, Music, Sport, Nature, Everyday, Space, Ocean, Body, School, Jobs, Weather, Transport, Garden), 5 words each, 25 seconds a word (18 on Boss Heists). Finish a level to unlock the next theme; stars for a clean level; clear level 16 for the finale.
+- **Endless** — words from all 24 themes, 3 hearts, the clock gets faster every 5 words.
+- **Daily** — 10 words, the same set for everyone on the same day (seeded by the date), with a streak for consecutive days.
 
 ## Controls
 
@@ -49,10 +59,11 @@ Or with Node, from the repository root, serve `game/` with any static host. Scre
 
 - `game/index.html` — the page shell: title (with crew panel and achievements), play, level-complete and game-over screens
 - `game/style.css` — the night-heist look: tile flips, confetti, crew cards, combo meter, boss badge
-- `game/src/words.js` — 160 words with clues, across 16 themes, plus the seeded shuffle and boss-word picker
-- `game/src/engine.js` — the game state machine: modes, timer, scoring, hearts, streaks, crew, gold, achievements, boss levels, combo
-- `game/src/ui.js` — rendering, keyboard and on-screen keys, feedback, confetti, toasts
-- `game/src/shots.js` — the deterministic screenshot scenes (`?shot=start|play|end`)
+- `game/src/words.js` — 240 words with clues, across 24 themes, plus the seeded shuffle and boss-word picker
+- `game/src/tools.js` — the four heist tools and their effects
+- `game/src/engine.js` — the game state machine: modes, timer, scoring, hearts, streaks, crew, gold, achievements, boss levels, combo, tools, perfect words, daily streak
+- `game/src/ui.js` — rendering, keyboard and on-screen keys, feedback, confetti, toasts, tool picker
+- `game/src/shots.js` — the deterministic screenshot scenes (`?shot=start|play|end|boss`)
 - `game/src/sound.js` — WebAudio jingles (no audio files)
 - `game/src/main.js` — boot
 - `main.ts` — the hand-in program; `vendor/makefun-game.ts` — the make.fun dossier library, unchanged from the kit

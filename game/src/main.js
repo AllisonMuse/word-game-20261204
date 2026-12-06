@@ -1,6 +1,6 @@
-// Vowel Thief v2 — boot.
+// Vowel Thief v3 — boot.
 // Builds the engine and the interface, wires the engine's events to the UI,
-// and stages a screenshot scene when the page opens with ?shot=start|play|end
+// and stages a screenshot scene when the page opens with ?shot=start|play|end|boss
 // (with ?seed= for a repeatable frame). Otherwise the title screen shows.
 
 import { VowelThiefGame } from './engine.js';

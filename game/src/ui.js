@@ -129,6 +129,7 @@ export class GameUI {
     }
     if (event.kind === 'solved') {
       this.sound.solved();
+      if (event.perfect) this.sound.perfect();
       if (event.comboHit) this.sound.combo();
     }
     if (event.kind === 'levelDone') {
@@ -148,6 +149,9 @@ export class GameUI {
     if (event.kind === 'crew') {
       if (event.unlocked) this.sound.unlock();
       this.showToast(event.unlocked ? '🎩 New crew member unlocked!' : 'Crew picked.');
+    }
+    if (event.kind === 'tool') {
+      this.showToast('🧰 Tool picked for the next run.');
     }
     this.render(event.state);
   }
@@ -205,7 +209,27 @@ export class GameUI {
     const line = (mode, label) => `${label}: ${bests[mode] ?? 0}`;
     $('title-best').textContent =
       `${line('campaign', 'Campaign best')} · ${line('endless', 'Endless best')} · ${line('daily', 'Daily best')}`;
+    $('title-streak').textContent = state.dailyStreak > 0
+      ? `🔥 Daily streak: ${state.dailyStreak} day${state.dailyStreak === 1 ? '' : 's'} — come back tomorrow to keep it going!`
+      : '📅 Play the Daily to start a streak — one fresh set of 10 words every day.';
     $('btn-sound').textContent = this.sound.muted ? '🔇 Sound off' : '🔊 Sound on';
+    const tools = $('tool-cards');
+    tools.innerHTML = '';
+    state.tools.forEach((tool) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'tool-card' + (tool.active ? ' active' : '');
+      card.innerHTML =
+        `<div class="tool-icon">${tool.icon}</div>` +
+        `<div class="tool-name">${tool.name}</div>` +
+        `<p class="tool-desc">${tool.desc}</p>` +
+        `<div class="tool-effect">${tool.effect}</div>` +
+        `<div class="tool-state">${tool.active ? '✓ Packed for the job' : 'Tap to pack it'}</div>`;
+      card.addEventListener('click', () => {
+        if (this.game.selectTool(tool.id)) this.sound.click();
+      });
+      tools.appendChild(card);
+    });
     const cards = $('crew-cards');
     cards.innerHTML = '';
     state.crew.forEach((member) => {
@@ -255,6 +279,9 @@ export class GameUI {
         : `Endless · ${state.wordsSolved} solved`;
     $('hud-progress').textContent = progress;
     $('boss-badge').hidden = !state.isBoss;
+    $('tool-chip').textContent = state.activeTool
+      ? `${state.activeTool.icon} ${state.activeTool.name} — ${state.activeTool.effect}` + (state.activeTool.id === 'smokebomb' ? ` (${state.smokeBombUses} left)` : '')
+      : '';
     const pct = Math.max(0, Math.min(100, (state.timeLeft / state.timePerWord) * 100));
     $('timer-fill').style.width = `${pct}%`;
     $('timer-fill').classList.toggle('low', state.timeLeft <= 5);
@@ -317,8 +344,8 @@ export class GameUI {
           : '💔 Out of hearts!';
     $('over-stats').innerHTML =
       `<p>Final score: <b>${state.score}</b> ${state.score >= (state.bests[state.mode] ?? 0) && state.score > 0 ? '— a new best!' : ''}</p>` +
-      `<p>Words solved: <b>${state.wordsSolved}</b> · best streak: <b>${state.bestStreak}</b> · mistakes: <b>${state.mistakes}</b></p>` +
-      `<p>Gold banked: <b>🪙 ${state.gold}</b> · mode: <b>${state.mode}</b></p>`;
+      `<p>Words solved: <b>${state.wordsSolved}</b> · perfect words: <b>${state.perfectWords}</b> · best streak: <b>${state.bestStreak}</b> · mistakes: <b>${state.mistakes}</b></p>` +
+      `<p>Gold banked: <b>🪙 ${state.gold}</b> · mode: <b>${state.mode}</b>${state.dailyStreak > 0 ? ` · daily streak: <b>🔥 ${state.dailyStreak}</b>` : ''}</p>`;
     $('btn-retry').textContent = daily ? 'Play Daily again' : 'Play again';
     if (state.newAchievement) {
       this.showToast(`🏆 ${state.newAchievement.name} — +${state.newAchievement.gold} gold!`);

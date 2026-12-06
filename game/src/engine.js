@@ -1,18 +1,21 @@
-// Vowel Thief v2 — the game engine.
+// Vowel Thief v3 — the game engine.
 // DOM-free: it keeps the whole game state and calls `onEvent` after every
 // change, so the UI (or a test) can render from `game.state`.
 // A word is solved by typing its missing vowels, left to right, into the
 // skeleton's blank slots. A wrong vowel costs a heart; a right one scores.
 //
-// v2 adds: a crew of four thieves with unlockable bonuses, gold earned in
-// play, achievements, Boss Heist levels (4, 8, 12), a combo meter whose
-// multiplier grows past ×2, and a 12-level campaign that ends in a finale.
+// v3 adds: a heist tool picked before every run (Lockpick, Getaway Car,
+// Smoke Bomb, Golden Touch), a Perfect Word bonus (+5 gold for a word solved
+// with no wrong vowel and no hint), a fifth crew member (Nadia, the clock
+// ticks 20% slower), a Boss Buster achievement, a daily streak, and a
+// 16-level campaign with Boss Heists on levels 4, 8, 12 and 16.
 
 import { VOWELS, bossLevelWords, dailySeed, dailyWords, endlessWords, levelWords, mulberry32, vowelSlots } from './words.js';
+import { TOOLS, toolById } from './tools.js';
 
 export const WORDS_PER_LEVEL = 5;
-export const CAMPAIGN_LEVELS = 12;
-export const BOSS_LEVEL_INDICES = [3, 7, 11];
+export const CAMPAIGN_LEVELS = 16;
+export const BOSS_LEVEL_INDICES = [3, 7, 11, 15];
 export const CAMPAIGN_SECONDS_PER_WORD = 25;
 export const BOSS_SECONDS_PER_WORD = 18;
 export const ENDLESS_START_SECONDS = 20;
@@ -25,6 +28,9 @@ export const GOLD_PER_STAR = 25;
 export const GOLD_BOSS_CLEAR = 100;
 export const GOLD_ACHIEVEMENT = 100;
 export const GOLD_COMBO_MILESTONE = 25;
+export const GOLD_PERFECT_WORD = 5;
+export const GOLD_TOOL_BONUS = 5;
+export const TOOL_TIME_BONUS = 8;
 export const COMBO_MILESTONE_EVERY = 5;
 export const MAX_MULTIPLIER = 3;
 
@@ -69,6 +75,15 @@ export const CREW = [
     cost: 1200,
     needLevel: 9,
   },
+  {
+    id: 'nadia',
+    name: 'Nadia the Night Owl',
+    icon: '🦉',
+    story: 'She works while the city sleeps — and the clock slows down for her.',
+    bonus: 'The clock ticks 20% slower',
+    cost: 2000,
+    needLevel: 12,
+  },
 ];
 
 /** Achievements: each one pays 100 gold the first time it is earned. */
@@ -77,16 +92,29 @@ export const ACHIEVEMENTS = [
   { id: 'hotStreak', name: 'Hot Streak', desc: 'Reach a 10-word streak' },
   { id: 'cleanHands', name: 'Clean Hands', desc: 'Clear a level with no hints and no mistakes' },
   { id: 'dailyGrind', name: 'Daily Grind', desc: 'Finish the Daily 3 times' },
+  { id: 'bossBuster', name: 'Boss Buster', desc: 'Clear a Boss Heist level' },
 ];
+
+function todayKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function yesterdayKey(date = new Date()) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  return todayKey(d);
+}
 
 function defaultSave() {
   return {
     gold: 0,
     ownedCrew: ['pip'],
     activeCrew: 'pip',
+    activeTool: 'lockpick',
     highestLevel: 0,
     achievements: {},
     dailyCompletions: 0,
+    dailyStreak: 0,
+    lastDailyDate: null,
   };
 }
 
@@ -168,6 +196,11 @@ export class VowelThiefGame {
     this.comboMilestones = new Set();
     this.newAchievement = null;
     this.campaignWon = false;
+    this.wordMistakes = 0; // wrong vowels typed on the current word
+    this.wordHints = 0; // hint-button uses on the current word
+    this.perfectWords = 0; // words solved with no wrong vowel and no hint
+    this.smokeBombUses = 0; // combo-safe skips left this level
+    this.dailyDate = null; // the date of the Daily being played, if any
   }
 
   /** Snapshot the UI renders from. */
@@ -214,10 +247,15 @@ export class VowelThiefGame {
         canUnlock: this.canUnlockCrew(member.id),
       })),
       activeCrew: this.activeCrew(),
+      tools: TOOLS.map((tool) => ({ ...tool, active: this.save.activeTool === tool.id })),
+      activeTool: toolById(this.save.activeTool),
+      smokeBombUses: this.smokeBombUses,
+      perfectWords: this.perfectWords,
       achievements: ACHIEVEMENTS.map((a) => ({ ...a, earned: Boolean(this.save.achievements[a.id]) })),
       newAchievement: this.newAchievement,
       highestLevel: this.save.highestLevel,
       dailyCompletions: this.save.dailyCompletions,
+      dailyStreak: this.save.dailyStreak,
       campaignWon: this.campaignWon,
     };
   }
@@ -300,6 +338,25 @@ export class VowelThiefGame {
     this.newAchievement = null;
   }
 
+  /** Pick the active heist tool for the next run. Tools are free picks. */
+  selectTool(id) {
+    if (!TOOLS.some((tool) => tool.id === id)) return false;
+    this.save.activeTool = id;
+    persistSave(this.save);
+    this.emit('tool', { selected: id });
+    return true;
+  }
+
+  /** Extra seconds per word from the Getaway Car tool. */
+  toolTimeBonus() {
+    return this.save.activeTool === 'getaway' ? TOOL_TIME_BONUS : 0;
+  }
+
+  /** Nadia slows the clock: the tick loses 20% of its time. */
+  tickScale() {
+    return this.save.activeCrew === 'nadia' ? 0.8 : 1;
+  }
+
   // ---- starting a mode ----
 
   startCampaign(seed) {
@@ -315,7 +372,7 @@ export class VowelThiefGame {
     this.mode = 'endless';
     this.rand = seed === undefined ? Math.random : mulberry32(seed);
     this.words = endlessWords(this.rand);
-    this.timePerWord = ENDLESS_START_SECONDS + this.timeBonusSeconds();
+    this.timePerWord = ENDLESS_START_SECONDS + this.timeBonusSeconds() + this.toolTimeBonus();
     this.hearts = this.maxHearts();
     this.freeHints = this.save.activeCrew === 'pip' ? 1 : 0;
     this.beginWord(0);
@@ -326,9 +383,10 @@ export class VowelThiefGame {
   startDaily(date = new Date()) {
     this.reset();
     this.mode = 'daily';
+    this.dailyDate = date;
     this.rand = mulberry32(dailySeed(date));
     this.words = dailyWords(date);
-    this.timePerWord = DAILY_SECONDS_PER_WORD + this.timeBonusSeconds();
+    this.timePerWord = DAILY_SECONDS_PER_WORD + this.timeBonusSeconds() + this.toolTimeBonus();
     this.hearts = this.maxHearts();
     this.freeHints = this.save.activeCrew === 'pip' ? 1 : 0;
     this.beginWord(0);
@@ -342,12 +400,13 @@ export class VowelThiefGame {
     this.words = boss
       ? bossLevelWords(levelIndex, WORDS_PER_LEVEL, this.rand)
       : levelWords(levelIndex, WORDS_PER_LEVEL, this.rand);
-    this.timePerWord = (boss ? BOSS_SECONDS_PER_WORD : CAMPAIGN_SECONDS_PER_WORD) + this.timeBonusSeconds();
+    this.timePerWord = (boss ? BOSS_SECONDS_PER_WORD : CAMPAIGN_SECONDS_PER_WORD) + this.timeBonusSeconds() + this.toolTimeBonus();
     this.levelScore = 0;
     this.levelWordsSolved = 0;
     this.levelMistakes = 0;
     this.levelHintsUsed = 0;
     this.freeHints = this.save.activeCrew === 'pip' ? 1 : 0;
+    this.smokeBombUses = this.save.activeTool === 'smokebomb' ? 1 : 0;
     this.hearts = this.maxHearts();
     this.beginWord(0);
     this.screen = 'playing';
@@ -360,6 +419,13 @@ export class VowelThiefGame {
     this.filled = [];
     this.timeLeft = this.timePerWord;
     this.lastFeedback = null;
+    this.wordMistakes = 0;
+    this.wordHints = 0;
+    // Lockpick: the first vowel of every word is already picked open.
+    // A tool reveal is not a hint, so it never counts against Clean Hands.
+    if (this.save.activeTool === 'lockpick' && this.slots.length > 0) {
+      this.filled.push({ letter: this.word.w[this.slots[0]], byHint: true });
+    }
   }
 
   // ---- playing ----
@@ -387,6 +453,7 @@ export class VowelThiefGame {
     this.hearts -= 1;
     this.mistakes += 1;
     this.levelMistakes += 1;
+    this.wordMistakes += 1;
     this.streak = 0;
     this.comboMilestones.clear();
     this.lastFeedback = { kind: 'wrong', text: `No “${v}” there — a heart lost.` };
@@ -421,6 +488,7 @@ export class VowelThiefGame {
     this.filled.push({ letter: this.word.w[this.slots[slot]], byHint: true });
     this.hintsUsed += 1;
     this.levelHintsUsed += 1;
+    this.wordHints += 1;
     this.lastFeedback = free
       ? { kind: 'hint', text: 'Free hint — Pip’s treat!' }
       : { kind: 'hint', text: `Hint revealed — ${HINT_COST} points.` };
@@ -429,13 +497,21 @@ export class VowelThiefGame {
     return true;
   }
 
-  /** Give up on this word: streak resets, no heart lost, move on. */
+  /** Give up on this word: no heart lost, move on. A Smoke Bomb skip keeps
+   * the combo; a plain skip resets it. */
   skipWord() {
     if (this.screen !== 'playing' || this.paused) return false;
-    this.streak = 0;
-    this.comboMilestones.clear();
-    this.lastFeedback = { kind: 'skip', text: `Skipped — the word was “${this.word.w}”.` };
-    this.emit('skip');
+    const smoky = this.smokeBombUses > 0;
+    if (smoky) {
+      this.smokeBombUses -= 1;
+    } else {
+      this.streak = 0;
+      this.comboMilestones.clear();
+    }
+    this.lastFeedback = smoky
+      ? { kind: 'skip', text: `💨 Smoke bomb — skipped “${this.word.w}”, combo kept!` }
+      : { kind: 'skip', text: `Skipped — the word was “${this.word.w}”.` };
+    this.emit('skip', { smoky });
     this.advanceWord();
     return true;
   }
@@ -443,7 +519,7 @@ export class VowelThiefGame {
   /** Called every `dt` seconds by the UI while playing. */
   tick(dt) {
     if (this.screen !== 'playing' || this.paused) return;
-    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    this.timeLeft = Math.max(0, this.timeLeft - dt * this.tickScale());
     if (this.timeLeft <= 0) {
       this.hearts -= 1;
       this.mistakes += 1;
@@ -477,10 +553,20 @@ export class VowelThiefGame {
     this.wordsSolved += 1;
     this.levelWordsSolved += 1;
     this.earnGold(GOLD_PER_WORD);
-    this.lastFeedback = {
-      kind: 'solved',
-      text: `“${this.word.w}” — +${gained} points!`,
-    };
+    // Perfect Word: no wrong vowel and no hint on this word pays +5 gold.
+    const perfect = this.wordMistakes === 0 && this.wordHints === 0;
+    if (perfect) {
+      this.perfectWords += 1;
+      this.earnGold(GOLD_PERFECT_WORD);
+    }
+    // Golden Touch: +5 gold on every solved word.
+    if (this.save.activeTool === 'goldentouch') this.earnGold(GOLD_TOOL_BONUS);
+    this.lastFeedback = perfect
+      ? { kind: 'solved', text: `“${this.word.w}” — +${gained} points! Perfect — +${GOLD_PERFECT_WORD} gold!` }
+      : {
+        kind: 'solved',
+        text: `“${this.word.w}” — +${gained} points!`,
+      };
     if (this.streak >= 10) this.awardAchievement('hotStreak');
     let comboHit = false;
     if (this.streak > 0 && this.streak % COMBO_MILESTONE_EVERY === 0 && !this.comboMilestones.has(this.streak)) {
@@ -488,7 +574,7 @@ export class VowelThiefGame {
       this.earnGold(GOLD_COMBO_MILESTONE);
       comboHit = true;
     }
-    this.emit('solved', { gained, comboHit });
+    this.emit('solved', { gained, comboHit, perfect });
     this.advanceWord();
   }
 
@@ -521,7 +607,10 @@ export class VowelThiefGame {
   finishLevel() {
     const starCount = this.starsForFinish();
     this.earnGold(starCount * GOLD_PER_STAR);
-    if (this.isBossLevel()) this.earnGold(GOLD_BOSS_CLEAR);
+    if (this.isBossLevel()) {
+      this.earnGold(GOLD_BOSS_CLEAR);
+      this.awardAchievement('bossBuster');
+    }
     if (this.mode === 'campaign') {
       this.save.highestLevel = Math.max(this.save.highestLevel, this.levelIndex + 1);
       persistSave(this.save);
@@ -553,6 +642,16 @@ export class VowelThiefGame {
   endRun(won) {
     if (this.mode === 'daily' && won) {
       this.save.dailyCompletions += 1;
+      // Daily streak: played yesterday too, or the streak restarts today.
+      // Measured against the Daily's own date, not the wall clock.
+      const ref = this.dailyDate ?? new Date();
+      const today = todayKey(ref);
+      if (this.save.lastDailyDate === yesterdayKey(ref)) {
+        this.save.dailyStreak += 1;
+      } else if (this.save.lastDailyDate !== today) {
+        this.save.dailyStreak = 1;
+      }
+      this.save.lastDailyDate = today;
       persistSave(this.save);
       if (this.save.dailyCompletions >= 3) this.awardAchievement('dailyGrind');
     }
